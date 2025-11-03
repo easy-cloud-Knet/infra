@@ -1,0 +1,25 @@
+---
+- name: essential bootstap
+  hosts: cores
+  tasks:
+    - name: install essential packages for virtualization
+      apt: 
+        name: "{{item}}"
+        state: present
+      with_items:
+        - qemu-system
+        - libvirt-clients
+        - libvirt-daemon-system
+        - libvirt-dev
+        - dnsmasq
+        - virtinst
+        - pkg-config
+        - whois
+        - qemu-guest-agent
+        - qemu-utils
+        - gcc 
+        - genisoimage
+    - name: pull essential isos
+        become: yes
+        get_url: "{{item}}"
+        with_items: 

@@ -1,0 +1,21 @@
+all:
+  children:
+    cores:
+      hosts:
+        core1:
+          ansible_host: 100.103.83.4
+          ansible_user: kws
+          ansible_ssh_private_key_file: ~/.ssh/id_rsa
+        10.5.15.6:
+        core3:
+          ansible_host: 100.95.253.74
+          ansible_user: kws
+          ansible_ssh_private_key_file: ~/.ssh/id_rsa
+        10.5.15.8:
+    control:
+      hosts:
+        10.5.15.3:
+    ovn_con:
+      hosts:
+        10.5.15.3:
+
