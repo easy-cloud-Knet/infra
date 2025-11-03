@@ -18,15 +18,16 @@
     - gcc
     - genisoimage
 
-- name: log
-  msg: "{{ item }}"
+- name: print log
+  debug:
+    msg: "{{ item }}"
   loop:
     - "pre_install_core role started"
     - "images_list: {{ images_list }}"
 
 - name: common directory creation
   file:
-    path: { { item } }
+    path: "{{ item }}"
     state: directory
   loop:
     - /var/lib/kws
@@ -34,15 +35,17 @@
     - /var/lib/kws/userconf
 
 - name: get iso image
-  get_url: { { item.url } }
-  dest: { { item.dest } }
-  mode: "0644"
-  loop: { { images_list } }
+  get_url:
+    url: "{{ item.url }}"
+    dest: "{{ item.dest }}"
+    mode: "0644"
+  loop: "{{ images_list }}"
 
 - name: install go
-  get_url: https://go.dev/dl/go1.22.6.linux-amd64.tar.gz
-  dest: /tmp/go1.22.6.linux-amd64.tar.gz
-  mode: "644"
+  get_url: 
+    url: https://go.dev/dl/go1.22.6.linux-amd64.tar.gz
+    dest: /tmp/go1.22.6.linux-amd64.tar.gz
+    mode: "644"
 
 - name: pre operation before install go(removal)
   shell: |
