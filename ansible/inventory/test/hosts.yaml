@@ -9,4 +9,5 @@ all:
     core2:
       ansible_host: 192.168.122.28
   vars:
-    ansible_user: kwon
+    ansible_user: { { ansible_user } }
+    ssh_port: { { ssh_port } }

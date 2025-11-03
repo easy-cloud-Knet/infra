@@ -1,0 +1,63 @@
+# tasks for role `core` — should only define tasks (not a full play)
+- name: install essential packages for virtualization
+  apt:
+    name: "{{ item }}"
+    state: present
+    update_cache: yes
+  loop:
+    - qemu-system
+    - libvirt-clients
+    - libvirt-daemon-system
+    - libvirt-dev
+    - dnsmasq
+    - virtinst
+    - pkg-config
+    - whois
+    - qemu-guest-agent
+    - qemu-utils
+    - gcc
+    - genisoimage
+
+- name: log
+  msg: "{{ item }}"
+  loop:
+    - "pre_install_core role started"
+    - "images_list: {{ images_list }}"
+
+- name: common directory creation
+  file:
+    path: { { item } }
+    state: directory
+  loop:
+    - /var/lib/kws
+    - /var/lib/kws/baseimg
+    - /var/lib/kws/userconf
+
+- name: get iso image
+  get_url: { { item.url } }
+  dest: { { item.dest } }
+  mode: "0644"
+  loop: { { images_list } }
+
+- name: install go
+  get_url: https://go.dev/dl/go1.22.6.linux-amd64.tar.gz
+  dest: /tmp/go1.22.6.linux-amd64.tar.gz
+  mode: "644"
+
+- name: pre operation before install go(removal)
+  shell: |
+    rm -rf /usr/local/go
+
+- name: untar go
+  shell: |
+    tar -C /usr/local -xzf /tmp/go1.22.6.linux-amd64.tar.gz
+
+- name: add go to path
+  shell: |
+    echo "export PATH=$PATH:/usr/local/go/bin" >> ~/.bashrc
+    source ~/.bashrc
+    sudo ln -s /usr/local/go/bin/go /usr/bin/go
+
+- name: pre operation before install go(removal)
+  shell: |
+    rm -rf /tmp/go1.22.6.linux-amd64.tar.gz
