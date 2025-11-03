@@ -1,0 +1,11 @@
+all:
+  hosts:
+    control:
+      ansible_host: 192.168.122.217
+    core1:
+      ansible_host: 192.168.122.249
+    core2:
+      ansible_host: 192.168.122.28
+  vars:
+    ansible_user: kwon
+
