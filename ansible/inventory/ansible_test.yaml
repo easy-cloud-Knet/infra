@@ -8,4 +8,3 @@ all:
       ansible_host: 192.168.122.28
   vars:
     ansible_user: kwon
-
