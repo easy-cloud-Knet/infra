@@ -1,6 +1,7 @@
 ---
 - name: essential bootstap
-  hosts: cores
+  hosts: all
+  become: true
   tasks:
     - name: install essential packages for virtualization
       apt: 
@@ -19,7 +20,3 @@
         - qemu-utils
         - gcc 
         - genisoimage
-    - name: pull essential isos
-        become: yes
-        get_url: "{{item}}"
-        with_items: 
