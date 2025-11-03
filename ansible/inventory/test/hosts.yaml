@@ -1,3 +1,5 @@
+# 가상머신 만들어서 실행 하세여
+#test 용
 all:
   hosts:
     control:
