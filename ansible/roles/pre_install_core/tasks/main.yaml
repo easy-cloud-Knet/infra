@@ -19,6 +19,8 @@
     - genisoimage
     - unzip
     - curl
+    - apparmor
+    - apparmor-utils
 
 - name: print log
   debug:
@@ -260,5 +262,6 @@
     - restart libvirtd
 
 - name: reload apparmor
-  command: apparmor_parser -r /etc/apparmor.d/usr.sbin.libvirtd
+  shell: |
+    echo '/usr/local/bin/ovs-vsctl ux' >> /etc/apparmor.d/usr.sbin.libvirtd
   changed_when: true
