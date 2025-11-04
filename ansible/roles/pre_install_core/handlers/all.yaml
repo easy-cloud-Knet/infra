@@ -1,0 +1,17 @@
+- name: restart promtail
+  systemd:
+    name: promtail
+    state: restarted
+
+- name: restart node_exporter
+  systemd:
+    name: node_exporter
+    state: restarted
+
+- name: restart libvirtd
+  systemd:
+    name: libvirtd
+    state: restarted
+
+- name: reload apparmor
+  command: apparmor_parser -r /etc/apparmor.d/usr.sbin.libvirtd

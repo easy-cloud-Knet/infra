@@ -3,3 +3,9 @@ images_list:
     url: https://cloud.debian.org/images/cloud/bookworm/20240901-1857/debian-12-generic-amd64-20240901-1857.qcow2
   - dest: /var/lib/kws/baseimg/ubuntu-cloud-24.04.img
     url: https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img
+
+qemu_status_target: "/etc/libvirt/hooks/qemu"
+status_update_target: "http://10.5.15.3:8082/vm/redis"
+
+promtail_destination: "http://10.5.15.3:3100/loki/api/v1/push"
+promtail_http_listen_port: 9080

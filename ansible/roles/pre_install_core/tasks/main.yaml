@@ -17,6 +17,8 @@
     - qemu-utils
     - gcc
     - genisoimage
+    - unzip
+    - curl
 
 - name: print log
   debug:
@@ -42,25 +44,221 @@
   loop: "{{ images_list }}"
 
 - name: install go
-  get_url: 
+  get_url:
     url: https://go.dev/dl/go1.22.6.linux-amd64.tar.gz
     dest: /tmp/go1.22.6.linux-amd64.tar.gz
-    mode: "644"
+    mode: "0644"
 
-- name: pre operation before install go(removal)
-  shell: |
-    rm -rf /usr/local/go
+- name: remove existing go installation
+  file:
+    path: /usr/local/go
+    state: absent
 
-- name: untar go
-  shell: |
-    tar -C /usr/local -xzf /tmp/go1.22.6.linux-amd64.tar.gz
+- name: extract go
+  unarchive:
+    src: /tmp/go1.22.6.linux-amd64.tar.gz
+    dest: /usr/local
+    remote_src: yes
 
-- name: add go to path
-  shell: |
-    echo "export PATH=$PATH:/usr/local/go/bin" >> ~/.bashrc
-    source ~/.bashrc
-    sudo ln -s /usr/local/go/bin/go /usr/bin/go
+- name: create go symlink
+  file:
+    src: /usr/local/go/bin/go
+    dest: /usr/bin/go
+    state: link
+    force: yes
 
-- name: pre operation before install go(removal)
+- name: add go to bashrc path
+  lineinfile:
+    path: "{{ ansible_env.HOME }}/.bashrc"
+    line: "export PATH=$PATH:/usr/local/go/bin"
+    create: yes
+    regexp: "^export PATH=.*:/usr/local/go/bin"
+    state: present
+
+- name: add go to zshrc path
+  lineinfile:
+    path: "{{ ansible_env.HOME }}/.zshrc"
+    line: "export PATH=$PATH:/usr/local/go/bin"
+    create: yes
+    regexp: "^export PATH=.*:/usr/local/go/bin"
+    state: present
+  when: ansible_env.SHELL is search('zsh')
+
+- name: cleanup go download
+  file:
+    path: /tmp/go1.22.6.linux-amd64.tar.gz
+    state: absent
+
+- name: download node_exporter
+  get_url:
+    url: https://github.com/prometheus/node_exporter/releases/download/v1.9.1/node_exporter-1.9.1.linux-amd64.tar.gz
+    dest: /tmp/node_exporter-1.9.1.linux-amd64.tar.gz
+    mode: "0644"
+
+- name: extract node_exporter
+  unarchive:
+    src: /tmp/node_exporter-1.9.1.linux-amd64.tar.gz
+    dest: /tmp
+    remote_src: yes
+
+- name: check if node_exporter extracted
+  stat:
+    path: /tmp/node_exporter-1.9.1.linux-amd64
+  register: node_exporter_extracted
+
+- name: remove existing node_exporter
+  file:
+    path: /opt/node_exporter
+    state: absent
+  when: node_exporter_extracted.stat.exists
+
+- name: move node_exporter directory
   shell: |
-    rm -rf /tmp/go1.22.6.linux-amd64.tar.gz
+    mv /tmp/node_exporter-1.9.1.linux-amd64 /opt/node_exporter
+    chmod +x /opt/node_exporter/node_exporter
+  when: node_exporter_extracted.stat.exists
+
+- name: download promtail
+  get_url:
+    url: https://github.com/grafana/loki/releases/latest/download/promtail-linux-amd64.zip
+    dest: /tmp/promtail-linux-amd64.zip
+    mode: "0644"
+
+- name: extract promtail
+  unarchive:
+    src: /tmp/promtail-linux-amd64.zip
+    dest: /tmp
+    remote_src: yes
+
+- name: check if promtail extracted
+  stat:
+    path: /tmp/promtail-linux-amd64
+  register: promtail_extracted
+
+- name: install promtail binary
+  shell: |
+    mv /tmp/promtail-linux-amd64 /usr/local/bin/promtail
+    chmod +x /usr/local/bin/promtail
+  when: promtail_extracted.stat.exists
+
+- name: cleanup temporary files
+  file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /tmp/promtail-linux-amd64.zip
+    - /tmp/node_exporter-1.9.1.linux-amd64.tar.gz
+
+- name: create promtail directory
+  file:
+    path: /etc/promtail
+    state: directory
+    mode: "0755"
+
+- name: create promtail config file
+  template:
+    src: promtail_conf.j2
+    dest: /etc/promtail/config.yaml
+    mode: "0644"
+    owner: root
+    group: root
+  notify:
+    - restart promtail
+
+- name: create promtail systemd service
+  copy:
+    content: |
+      [Unit]
+      Description=Promtail service
+      After=network.target
+
+      [Service]
+      User=root
+      Group=root
+      Type=simple
+      ExecStart=/usr/local/bin/promtail -config.file /etc/promtail/config.yaml
+
+      [Install]
+      WantedBy=multi-user.target
+    dest: /etc/systemd/system/promtail.service
+    mode: "0644"
+    owner: root
+    group: root
+  notify:
+    - restart promtail
+
+- name: create node_exporter systemd service
+  copy:
+    content: |
+      [Unit]
+      Description=Node Exporter
+      Wants=network-online.target
+      After=network-online.target
+
+      [Service]
+      User=root
+      Group=root
+      Type=simple
+      ExecStart=/opt/node_exporter/node_exporter
+
+      [Install]
+      WantedBy=multi-user.target
+    dest: /etc/systemd/system/node_exporter.service
+    mode: "0644"
+    owner: root
+    group: root
+  notify:
+    - restart node_exporter
+
+- name: enable and start promtail
+  systemd:
+    name: promtail
+    enabled: yes
+    state: started
+    daemon_reload: yes
+
+- name: enable and start node_exporter
+  systemd:
+    name: node_exporter
+    enabled: yes
+    state: started
+    daemon_reload: yes
+
+- name: create libvirt hooks directory
+  file:
+    path: /etc/libvirt/hooks
+    state: directory
+    mode: "0755"
+
+- name: create qemu hook script
+  copy:
+    content: |
+      #!/bin/bash
+      GUEST_NAME="$1"
+      EVENT="$2"
+      SUB_EVENT="$3"
+      UUID=$(awk -F'[<>]' '/<uuid>/ {print $3; exit}' <&0)
+
+      LOG_FILE="/tmp/hook-test.log"
+
+      JSON="{\"UUID\":\"$UUID\", \"Status\":\"$EVENT\"}"
+      echo " vm: $GUEST_NAME | uuid: $UUID | STATUS: $EVENT" >> "$LOG_FILE"
+      /usr/bin/curl -X POST -H "Content-Type: application/json" -d "$JSON" {{ status_update_target }} || echo "curl fail" >> "$LOG_FILE"
+    dest: "{{ qemu_status_target }}"
+    mode: "0755"
+    owner: root
+    group: root
+
+- name: configure apparmor for libvirtd
+  lineinfile:
+    path: /etc/apparmor.d/usr.sbin.libvirtd
+    line: "/usr/local/bin/ovs-vsctl ux"
+    create: yes
+    mode: "0644"
+  notify:
+    - reload apparmor
+    - restart libvirtd
+
+- name: reload apparmor
+  command: apparmor_parser -r /etc/apparmor.d/usr.sbin.libvirtd
+  changed_when: true
