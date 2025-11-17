@@ -1,0 +1,15 @@
+# Network interface to add to br-ext bridge
+bridge_interface: ens3
+
+# Worker node IP address
+worker_ip_address: "10.5.15.0"
+
+# DNS server (also used as gateway in the script)
+worker_dns: "10.5.15.1"
+
+# Gateway IP
+worker_gateway: "10.5.15.1"
+
+# OVN remote connection string (will be changed to variable later)
+ovn_remote: "tcp:10.5.15.39:6642"
+

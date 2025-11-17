@@ -1,0 +1,11 @@
+---
+- name: restart openvswitch
+  systemd:
+    name: openvswitch
+    state: restarted
+
+- name: restart ovn-controller
+  systemd:
+    name: ovn-controller
+    state: restarted
+

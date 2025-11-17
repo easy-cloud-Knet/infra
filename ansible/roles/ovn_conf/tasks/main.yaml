@@ -1,0 +1,41 @@
+---
+- name: install ovn
+  apt:
+    name: git
+    state: present
+    update_cache: yes
+
+- name: making needed directory
+  file:
+    path: "{{ item}}"
+  loop:
+    - /dev/urandom
+    - /dev/net/tun
+
+- name: clone ovn
+  git:
+    repo: https://github.com/openvswitch/ovs.git
+    dest: /tmp/ovs
+    version: master
+    force: yes
+
+- name: build ovs
+  shell: |
+    cd /tmp/ovn
+    ./boot.sh
+    git submodule update --init 
+    cd ovs
+    ./boot.sh
+    make
+    make install
+    cd ..
+    ./configure
+    make
+    make install
+
+- name: update path
+  shell: |
+    echo `export PATH=$PATH:/usr/local/share/ovn/scripts/` >> ~/.bashrc
+    echo `export PATH=$PATH:/usr/local/share/openvswitch/scripts/` >> ~/.zshrc
+    source ~/.bashrc
+    source ~/.zshrc
