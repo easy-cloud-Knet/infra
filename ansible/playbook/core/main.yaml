@@ -1,5 +1,5 @@
 ---
-- hosts: all
+- hosts: cores
   become: true
   roles:
     - pre_install_core

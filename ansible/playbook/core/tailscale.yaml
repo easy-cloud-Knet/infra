@@ -1,0 +1,28 @@
+---
+- hosts: cores
+  become: true
+  tasks:
+    - name: add tailscale apt signing key
+      shell: |
+        curl -fsSL https://pkgs.tailscale.com/stable/debian/bookworm.noarmor.gpg \
+          | tee /usr/share/keyrings/tailscale-archive-keyring.gpg > /dev/null
+      args:
+        creates: /usr/share/keyrings/tailscale-archive-keyring.gpg
+
+    - name: add tailscale apt repository
+      copy:
+        content: "deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/debian bookworm main\n"
+        dest: /etc/apt/sources.list.d/tailscale.list
+        mode: "0644"
+
+    - name: install tailscale
+      apt:
+        name: tailscale
+        state: present
+        update_cache: yes
+
+    - name: enable and start tailscaled
+      systemd:
+        name: tailscaled
+        enabled: yes
+        state: started

@@ -9,3 +9,8 @@ status_update_target: "http://10.5.15.3:8082/vm/redis"
 
 promtail_destination: "http://10.5.15.3:3100/loki/api/v1/push"
 promtail_http_listen_port: 9080
+
+libvirt_exporter_src: "/home/kws/libvirt_exporter_improved"
+libvirt_exporter_port: 9177
+
+lvm_exporter_src: "/home/kws/lvm_exporter.sh"

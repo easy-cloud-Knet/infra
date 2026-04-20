@@ -13,5 +13,10 @@
     name: libvirtd
     state: restarted
 
+- name: restart libvirt_exporter
+  systemd:
+    name: libvirt_exporter
+    state: restarted
+
 - name: reload apparmor
   command: apparmor_parser -r /etc/apparmor.d/usr.sbin.libvirtd

@@ -189,6 +189,12 @@
   notify:
     - restart promtail
 
+- name: create textfile collector directory
+  file:
+    path: /var/prometheus/textfile_exporter
+    state: directory
+    mode: "0755"
+
 - name: create node_exporter systemd service
   copy:
     content: |
@@ -201,7 +207,10 @@
       User=root
       Group=root
       Type=simple
-      ExecStart=/opt/node_exporter/node_exporter
+      ExecStart=/opt/node_exporter/node_exporter \
+        --collector.textfile.directory=/var/prometheus/textfile_exporter \
+        --collector.ksm \
+        --collector.cpufreq
 
       [Install]
       WantedBy=multi-user.target
@@ -261,7 +270,91 @@
     - reload apparmor
     - restart libvirtd
 
-- name: reload apparmor
-  shell: |
-    echo '/usr/local/bin/ovs-vsctl ux' >> /etc/apparmor.d/usr.sbin.libvirtd
-  changed_when: true
+- name: copy libvirt_exporter binary
+  copy:
+    src: "{{ libvirt_exporter_src }}"
+    dest: /usr/local/bin/libvirt_exporter
+    mode: "0755"
+    owner: root
+    group: root
+  notify:
+    - restart libvirt_exporter
+
+- name: create libvirt_exporter systemd service
+  copy:
+    content: |
+      [Unit]
+      Description=Libvirt Exporter
+      Wants=network-online.target
+      After=network-online.target libvirtd.service
+
+      [Service]
+      User=root
+      Group=root
+      Type=simple
+      ExecStart=/usr/local/bin/libvirt_exporter \
+        --web.listen-address=:{{ libvirt_exporter_port }}
+
+      [Install]
+      WantedBy=multi-user.target
+    dest: /etc/systemd/system/libvirt_exporter.service
+    mode: "0644"
+    owner: root
+    group: root
+  notify:
+    - restart libvirt_exporter
+
+- name: enable and start libvirt_exporter
+  systemd:
+    name: libvirt_exporter
+    enabled: yes
+    state: started
+    daemon_reload: yes
+
+- name: copy lvm_exporter script
+  copy:
+    src: "{{ lvm_exporter_src }}"
+    dest: /usr/local/bin/lvm_exporter.sh
+    mode: "0755"
+    owner: root
+    group: root
+
+- name: create lvm_exporter systemd service
+  copy:
+    content: |
+      [Unit]
+      Description=LVM Exporter (textfile)
+
+      [Service]
+      User=root
+      Group=root
+      Type=oneshot
+      ExecStart=/usr/local/bin/lvm_exporter.sh
+    dest: /etc/systemd/system/lvm_exporter.service
+    mode: "0644"
+    owner: root
+    group: root
+
+- name: create lvm_exporter systemd timer
+  copy:
+    content: |
+      [Unit]
+      Description=LVM Exporter Timer
+
+      [Timer]
+      OnBootSec=1min
+      OnUnitActiveSec=1min
+
+      [Install]
+      WantedBy=timers.target
+    dest: /etc/systemd/system/lvm_exporter.timer
+    mode: "0644"
+    owner: root
+    group: root
+
+- name: enable and start lvm_exporter timer
+  systemd:
+    name: lvm_exporter.timer
+    enabled: yes
+    state: started
+    daemon_reload: yes
