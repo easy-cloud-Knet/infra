@@ -59,7 +59,6 @@
           Type=simple
           ExecStart=/opt/node_exporter/node_exporter \
             --collector.textfile.directory=/var/prometheus/textfile_exporter \
-            --collector.ksm \
             --collector.cpufreq
 
           [Install]
